@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据可视化 - N-Light GIS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <style>
+        .viz-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+            padding: 20px;
+            margin-top: 70px;
+        }
+
+        .chart-card {
+            background: rgba(26, 26, 46, 0.95);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(233, 69, 96, 0.2);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #e94560;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chart-action-btn {
+            background: rgba(233, 69, 96, 0.2);
+            border: none;
+            color: #e94560;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.85rem;
+        }
+
+        .chart-action-btn:hover {
+            background: #e94560;
+            color: white;
+        }
+
+        .chart-body {
+            height: 350px;
+        }
+
+        .chart-body.half {
+            height: 280px;
+        }
+
+        .control-bar {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 70px;
+            left: 0;
+            right: 0;
+            z-index: 999;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .year-filter {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .year-filter label {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .year-filter select {
+            background: var(--secondary);
+            border: 1px solid #444;
+            color: var(--text-light);
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .region-filter {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .region-filter select {
+            background: var(--secondary);
+            border: 1px solid #444;
+            color: var(--text-light);
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-size: 1rem;
+            min-width: 200px;
+        }
+
+        .viz-main {
+            margin-top: 130px;
+            padding: 0 20px 20px;
+        }
+
+        .rank-list {
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .rank-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: background 0.3s;
+        }
+
+        .rank-item:hover {
+            background: rgba(233, 69, 96, 0.1);
+        }
+
+        .rank-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-right: 15px;
+        }
+
+        .rank-number.top {
+            background: linear-gradient(135deg, #e94560, #f39c12);
+            color: white;
+        }
+
+        .rank-number.normal {
+            background: var(--secondary);
+            color: #888;
+        }
+
+        .rank-name {
+            flex: 1;
+            font-size: 0.95rem;
+        }
+
+        .rank-value {
+            font-weight: bold;
+            color: var(--light-color);
+            font-size: 1.1rem;
+        }
+
+        .rank-bar {
+            width: 100px;
+            height: 6px;
+            background: var(--secondary);
+            border-radius: 3px;
+            margin-left: 15px;
+            overflow: hidden;
+        }
+
+        .rank-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e94560, #f39c12);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/index" class="navbar-brand">
+            <i class="fas fa-moon"></i>
+            <span>N-Light GIS</span>
+        </a>
+        <ul class="navbar-menu">
+            <li><a href="/index"><i class="fas fa-globe"></i> 地图</a></li>
+            <li><a href="/visualization" class="active"><i class="fas fa-chart-bar"></i> 数据可视化</a></li>
+            <li><a href="/timeline"><i class="fas fa-chart-line"></i> 时序分析</a></li>
+            <li><a href="/profile"><i class="fas fa-user"></i> 个人中心</a></li>
+        </ul>
+        <div class="navbar-user">
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <span id="userName">用户</span>
+            </div>
+            <button class="btn btn-secondary" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> 退出
+            </button>
+        </div>
+    </nav>
+
+    <div class="control-bar">
+        <div class="year-filter">
+            <label><i class="fas fa-calendar"></i> 年份:</label>
+            <select id="yearSelect" onchange="loadAllCharts()">
+                <option value="2023">2023</option>
+                <option value="2020">2020</option>
+                <option value="2015">2015</option>
+            </select>
+        </div>
+        <div class="region-filter">
+            <label><i class="fas fa-map-marker-alt"></i> 区域:</label>
+            <select id="regionSelect" onchange="loadAllCharts()">
+                <option value="">全部区域</option>
+            </select>
+        </div>
+    </div>
+
+    <main class="viz-main">
+        <div class="viz-container">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title"><i class="fas fa-chart-bar"></i> 区域灯光强度排名 TOP 10</h3>
+                    <div class="chart-actions">
+                        <button class="chart-action-btn" onclick="exportChart('intensityRank')">
+                            <i class="fas fa-download"></i> 导出
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-body half">
+                    <div id="intensityRankChart" style="width: 100%; height: 100%;"></div>
+                </div>
+                <div class="rank-list" id="rankList"></div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title"><i class="fas fa-chart-pie"></i> 灯光亮度分布</h3>
+                </div>
+                <div class="chart-body">
+                    <div id="brightnessDistChart" style="width: 100%; height: 100%;"></div>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title"><i class="fas fa-balance-scale"></i> 区域对比分析</h3>
+                </div>
+                <div class="chart-body">
+                    <div id="compareChart" style="width: 100%; height: 100%;"></div>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title"><i class="fas fa-chart-scatter"></i> GDP与灯光强度关系</h3>
+                </div>
+                <div class="chart-body">
+                    <div id="gdpLightChart" style="width: 100%; height: 100%;"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="loading-spinner" id="loadingSpinner">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script>
+        let intensityRankChart, brightnessDistChart, compareChart, gdpLightChart;
+        let allData = [];
+
+        async function loadAllCharts() {
+            const year = document.getElementById('yearSelect').value;
+
+            showLoading();
+
+            await Promise.all([
+                loadIntensityRank(year),
+                loadBrightnessDist(year),
+                loadCompareData(),
+                loadGDPData()
+            ]);
+
+            hideLoading();
+        }
+
+        async function loadIntensityRank(year) {
+            try {
+                const response = await fetch(`/api/data/light/${year}`);
+                const result = await response.json();
+
+                if (result.data) {
+                    allData = result.data;
+                    const sorted = [...result.data].sort((a, b) => b.light_intensity - a.light_intensity).slice(0, 10);
+
+                    const rankList = document.getElementById('rankList');
+                    rankList.innerHTML = sorted.map((item, index) => `
+                        <div class="rank-item">
+                            <span class="rank-number ${index < 3 ? 'top' : 'normal'}">${index + 1}</span>
+                            <span class="rank-name">${item.region_name}</span>
+                            <span class="rank-value">${item.light_intensity.toFixed(1)}</span>
+                            <div class="rank-bar">
+                                <div class="rank-bar-fill" style="width: ${item.light_intensity}%;"></div>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    intensityRankChart.setOption({
+                        yAxis: {
+                            data: sorted.map(d => d.region_name),
+                            axisLine: { lineStyle: { color: '#444' } },
+                            axisLabel: { color: '#888' }
+                        },
+                        series: [{
+                            data: sorted.map(d => d.light_intensity)
+                        }]
+                    });
+                }
+            } catch (error) {
+                showToast('加载排名数据失败', 'error');
+            }
+        }
+
+        async function loadBrightnessDist(year) {
+            try {
+                const response = await fetch(`/api/data/brightness-distribution/${year}`);
+                const result = await response.json();
+
+                if (result.distribution) {
+                    const colors = ['#e94560', '#d12e5c', '#f5733a', '#f9a825', '#fff176'];
+                    brightnessDistChart.setOption({
+                        series: [{
+                            data: result.distribution.map((d, i) => ({
+                                value: d.count,
+                                name: d.category,
+                                itemStyle: { color: colors[i] }
+                            }))
+                        }]
+                    });
+                }
+            } catch (error) {
+                showToast('加载分布数据失败', 'error');
+            }
+        }
+
+        async function loadCompareData() {
+            try {
+                const response = await fetch('/api/data/compare?regions=SH,BJ,GD,JS,ZJ,GZ,SZ,SC,HB,TW&years=2015,2020,2023');
+                const result = await response.json();
+
+                if (result.data) {
+                    const regions = [...new Set(result.data.map(d => d.region_name))];
+                    const years = [...new Set(result.data.map(d => d.year))];
+
+                    const series = regions.map(region => {
+                        const regionData = result.data.filter(d => d.region_name === region);
+                        return {
+                            name: region,
+                            type: 'bar',
+                            data: years.map(y => {
+                                const item = regionData.find(d => d.year === y);
+                                return item ? item.light_intensity : 0;
+                            })
+                        };
+                    });
+
+                    compareChart.setOption({
+                        xAxis: { data: years },
+                        series: series
+                    });
+                }
+            } catch (error) {
+                showToast('加载对比数据失败', 'error');
+            }
+        }
+
+        async function loadGDPData() {
+            try {
+                const response = await fetch('/api/data/light/2023');
+                const result = await response.json();
+
+                if (result.data) {
+                    const validData = result.data.filter(d => d.gdp && d.light_intensity);
+
+                    gdpLightChart.setOption({
+                        series: [{
+                            data: validData.map(d => [d.gdp, d.light_intensity, d.region_name])
+                        }]
+                    });
+                }
+            } catch (error) {
+                showToast('加载GDP数据失败', 'error');
+            }
+        }
+
+        function initCharts() {
+            intensityRankChart = echarts.init(document.getElementById('intensityRankChart'));
+            intensityRankChart.setOption({
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' }
+                },
+                grid: {
+                    left: '3%',
+                    right: '10%',
+                    bottom: '3%',
+                    top: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: '#444' } },
+                    axisLabel: { color: '#888' },
+                    splitLine: { lineStyle: { color: '#333' } }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: [],
+                    axisLine: { lineStyle: { color: '#444' } },
+                    axisLabel: { color: '#888' }
+                },
+                series: [{
+                    type: 'bar',
+                    data: [],
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                            { offset: 0, color: '#e94560' },
+                            { offset: 1, color: '#f39c12' }
+                        ])
+                    },
+                    barWidth: '60%'
+                }]
+            });
+
+            brightnessDistChart = echarts.init(document.getElementById('brightnessDistChart'));
+            brightnessDistChart.setOption({
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: {c} ({d}%)'
+                },
+                legend: {
+                    orient: 'vertical',
+                    right: '5%',
+                    top: 'center',
+                    textStyle: { color: '#888' }
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['40%', '50%'],
+                    label: {
+                        color: '#888',
+                        formatter: '{b}\n{c}个'
+                    },
+                    data: []
+                }]
+            });
+
+            compareChart = echarts.init(document.getElementById('compareChart'));
+            compareChart.setOption({
+                title: {
+                    text: '主要城市灯光强度年份对比',
+                    textStyle: { color: '#e94560', fontSize: 14 },
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' }
+                },
+                legend: {
+                    data: [],
+                    textStyle: { color: '#888' },
+                    top: 30
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: 80,
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: [],
+                    axisLine: { lineStyle: { color: '#444' } },
+                    axisLabel: { color: '#888' }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '灯光强度',
+                    axisLine: { lineStyle: { color: '#444' } },
+                    axisLabel: { color: '#888' },
+                    splitLine: { lineStyle: { color: '#333' } }
+                },
+                series: []
+            });
+
+            gdpLightChart = echarts.init(document.getElementById('gdpLightChart'));
+            gdpLightChart.setOption({
+                title: {
+                    text: 'GDP与夜间灯光强度相关性',
+                    textStyle: { color: '#e94560', fontSize: 14 },
+                    left: 'center'
+                },
+                tooltip: {
+                    formatter: function(params) {
+                        return params[0].data[2] + '<br/>GDP: ' + params[0].data[0] + '亿<br/>灯光强度: ' + params[0].data[1];
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '8%',
+                    bottom: '3%',
+                    top: 50,
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'value',
+                    name: 'GDP (亿元)',
+                    axisLine: { lineStyle: { color: '#444' } },
+                    axisLabel: { color: '#888' },
+                    splitLine: { lineStyle: { color: '#333' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '灯光强度',
+                    axisLine: { lineStyle: { color: '#444' } },
+                    axisLabel: { color: '#888' },
+                    splitLine: { lineStyle: { color: '#333' } }
+                },
+                series: [{
+                    type: 'scatter',
+                    symbolSize: 15,
+                    data: [],
+                    itemStyle: {
+                        color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.5, [
+                            { offset: 0, color: '#e94560' },
+                            { offset: 1, color: '#f39c12' }
+                        ])
+                    }
+                }]
+            });
+
+            loadAllCharts();
+        }
+
+        async function loadRegionOptions() {
+            try {
+                const response = await fetch('/api/data/regions');
+                const result = await response.json();
+
+                if (result.regions) {
+                    const select = document.getElementById('regionSelect');
+                    result.regions.forEach(region => {
+                        const option = document.createElement('option');
+                        option.value = region.region_code;
+                        option.textContent = region.region_name;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('加载区域列表失败:', error);
+            }
+        }
+
+        function exportChart(chartId) {
+            let chart;
+            let filename;
+
+            switch (chartId) {
+                case 'intensityRank':
+                    chart = intensityRankChart;
+                    filename = '灯光强度排名';
+                    break;
+                default:
+                    return;
+            }
+
+            const url = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#1a1a2e' });
+            const link = document.createElement('a');
+            link.download = `${filename}_${new Date().getTime()}.png`;
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast('图表导出成功', 'success');
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+
+        function showLoading() {
+            document.getElementById('loadingSpinner').classList.add('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingSpinner').classList.remove('show');
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        if (user.username) {
+            document.getElementById('userName').textContent = user.username;
+            document.getElementById('userAvatar').textContent = user.username.charAt(0).toUpperCase();
+        } else {
+            window.location.href = '/';
+        }
+
+        window.addEventListener('resize', () => {
+            intensityRankChart && intensityRankChart.resize();
+            brightnessDistChart && brightnessDistChart.resize();
+            compareChart && compareChart.resize();
+            gdpLightChart && gdpLightChart.resize();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadRegionOptions();
+            initCharts();
+        });
+    </script>
+</body>
+</html>

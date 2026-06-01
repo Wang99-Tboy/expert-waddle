@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>N-Light GIS - 夜间灯光综合分析平台</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/index" class="navbar-brand">
+            <i class="fas fa-moon"></i>
+            <span>N-Light GIS</span>
+        </a>
+        <ul class="navbar-menu">
+            <li><a href="/index" class="active"><i class="fas fa-globe"></i> 地图</a></li>
+            <li><a href="/visualization"><i class="fas fa-chart-bar"></i> 数据可视化</a></li>
+            <li><a href="/timeline"><i class="fas fa-chart-line"></i> 时序分析</a></li>
+            <li><a href="/profile"><i class="fas fa-user"></i> 个人中心</a></li>
+        </ul>
+        <div class="navbar-user">
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <span id="userName">用户</span>
+            </div>
+            <button class="btn btn-secondary" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> 退出
+            </button>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <h3 class="sidebar-title"><i class="fas fa-layer-group"></i> 地图工具</h3>
+                <div class="tool-group">
+                    <button class="tool-btn active" id="toolSelect" onclick="setTool('select')">
+                        <i class="fas fa-mouse-pointer"></i>
+                        <span>选择区域</span>
+                    </button>
+                    <button class="tool-btn" id="toolBuffer" onclick="setTool('buffer')">
+                        <i class="fas fa-circle"></i>
+                        <span>缓冲区分析</span>
+                    </button>
+                    <button class="tool-btn" id="toolMeasure" onclick="setTool('measure')">
+                        <i class="fas fa-ruler"></i>
+                        <span>距离测量</span>
+                    </button>
+                    <button class="tool-btn" id="toolCompare" onclick="openCompareModal()">
+                        <i class="fas fa-balance-scale"></i>
+                        <span>区域对比</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3 class="sidebar-title"><i class="fas fa-calendar"></i> 年份选择</h3>
+                <div class="year-selector">
+                    <input type="range" class="year-slider" id="yearSlider" min="2015" max="2023" value="2023" step="1">
+                    <span class="year-display" id="yearDisplay">2023</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3 class="sidebar-title"><i class="fas fa-database"></i> 数据管理</h3>
+                <div class="tool-group">
+                    <button class="tool-btn" onclick="loadData()">
+                        <i class="fas fa-sync-alt"></i>
+                        <span>刷新数据</span>
+                    </button>
+                    <button class="tool-btn" onclick="openStatisticsModal()">
+                        <i class="fas fa-calculator"></i>
+                        <span>区域统计</span>
+                    </button>
+                    <button class="tool-btn" onclick="exportData()">
+                        <i class="fas fa-file-export"></i>
+                        <span>导出数据</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3 class="sidebar-title"><i class="fas fa-map-marked-alt"></i> 底图切换</h3>
+                <div class="tool-group">
+                    <button class="tool-btn" onclick="setBaseLayer('dark')">
+                        <i class="fas fa-moon"></i>
+                        <span>深色主题</span>
+                    </button>
+                    <button class="tool-btn" onclick="setBaseLayer('satellite')">
+                        <i class="fas fa-satellite"></i>
+                        <span>卫星影像</span>
+                    </button>
+                    <button class="tool-btn" onclick="setBaseLayer('street')">
+                        <i class="fas fa-road"></i>
+                        <span>街道地图</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="map-container">
+            <div id="map"></div>
+
+            <div class="map-overlay" id="legendPanel">
+                <h4 class="legend-title"><i class="fas fa-lightbulb"></i> 灯光强度图例</h4>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: linear-gradient(to right, #0f0f23, #1a0a30, #4a1259, #8b1a6b, #d12e5c, #f5733a, #f9a825, #fff176);"></div>
+                    <span>低 → 高</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #0f0f23;"></div>
+                    <span>>80: 高亮度区</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #d12e5c;"></div>
+                    <span>60-80: 中高亮度</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f5733a;"></div>
+                    <span>40-60: 中亮度</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f9a825;"></div>
+                    <span>20-40: 低亮度</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #fff176;"></div>
+                    <span><20: 极低亮度</span>
+                </div>
+            </div>
+
+            <div class="layer-control" id="layerControl">
+                <label class="layer-toggle">
+                    <input type="checkbox" id="lightLayerToggle" checked onchange="toggleLightLayer()">
+                    <span>夜间灯光数据</span>
+                </label>
+                <label class="layer-toggle">
+                    <input type="checkbox" id="cityLabelToggle" checked onchange="toggleCityLabels()">
+                    <span>城市标注</span>
+                </label>
+            </div>
+
+            <div class="data-panel" id="dataPanel">
+                <div class="panel-title">
+                    <span><i class="fas fa-info-circle"></i> 当前数据概览</span>
+                    <button class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.85rem;" onclick="openDetailPanel()">
+                        详细 <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+                <div class="data-stats" id="dataStats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalRegions">-</div>
+                        <div class="stat-label">区域数量</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="avgIntensity">-</div>
+                        <div class="stat-label">平均灯光强度</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="maxIntensity">-</div>
+                        <div class="stat-label">最高灯光强度</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalArea">-</div>
+                        <div class="stat-label">总面积(万km²)</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal" id="statisticsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-calculator"></i> 区域统计分析</h3>
+                <button class="modal-close" onclick="closeModal('statisticsModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label>选择区域</label>
+                    <select id="statsRegionSelect">
+                        <option value="">全部区域</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>选择年份</label>
+                    <select id="statsYearSelect">
+                        <option value="2023">2023</option>
+                        <option value="2020">2020</option>
+                        <option value="2015">2015</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" style="width: 100%;" onclick="getStatistics()">
+                    <i class="fas fa-search"></i> 查询统计
+                </button>
+                <div class="table-container" id="statsResult" style="margin-top: 20px; display: none;">
+                    <table class="data-table" id="statsTable">
+                        <thead>
+                            <tr>
+                                <th>指标</th>
+                                <th>数值</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="compareModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-balance-scale"></i> 区域对比分析</h3>
+                <button class="modal-close" onclick="closeModal('compareModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="compareChart" style="width: 100%; height: 350px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-spinner" id="loadingSpinner">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script>
+        let map;
+        let currentTool = 'select';
+        let currentYear = 2023;
+        let lightData = [];
+        let markers = {};
+        let lightLayer;
+        let cityLabelLayer;
+        let baseLayers = {};
+        let currentBaseLayer;
+
+        function initMap() {
+            map = L.map('map', {
+                center: [35.0, 105.0],
+                zoom: 5,
+                zoomControl: true
+            });
+
+            const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '© OpenStreetMap, © CARTO',
+                maxZoom: 19
+            });
+
+            const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '© Esri',
+                maxZoom: 19
+            });
+
+            const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap',
+                maxZoom: 19
+            });
+
+            baseLayers = {
+                'dark': darkLayer,
+                'satellite': satelliteLayer,
+                'street': streetLayer
+            };
+
+            darkLayer.addTo(map);
+            currentBaseLayer = 'dark';
+
+            lightLayer = L.layerGroup().addTo(map);
+            cityLabelLayer = L.layerGroup().addTo(map);
+
+            loadLightData();
+            loadStats();
+        }
+
+        async function loadLightData() {
+            try {
+                showLoading();
+                const response = await fetch(`/api/data/light/${currentYear}`);
+                const result = await response.json();
+
+                if (result.data) {
+                    lightData = result.data;
+                    renderLightData();
+                }
+            } catch (error) {
+                showToast('加载数据失败', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function renderLightData() {
+            lightLayer.clearLayers();
+            cityLabelLayer.clearLayers();
+
+            lightData.forEach(item => {
+                if (item.lng && item.lat) {
+                    const color = getIntensityColor(item.light_intensity);
+
+                    const circle = L.circle([item.lat, item.lng], {
+                        color: color,
+                        fillColor: color,
+                        fillOpacity: 0.6,
+                        radius: getRadius(item.light_intensity),
+                        weight: 2
+                    });
+
+                    circle.bindPopup(`
+                        <div style="color: #333; min-width: 180px;">
+                            <h4 style="margin: 0 0 10px; color: #e94560;">${item.region_name}</h4>
+                            <p><strong>灯光强度:</strong> ${item.light_intensity.toFixed(1)}</p>
+                            <p><strong>年份:</strong> ${item.year}</p>
+                            <p><strong>面积:</strong> ${item.area_km2 || '-'} km²</p>
+                            <p><strong>人口:</strong> ${item.population ? item.population.toLocaleString() : '-'}</p>
+                            <p><strong>GDP:</strong> ${item.gdp ? item.gdp.toLocaleString() + '亿' : '-'}</p>
+                        </div>
+                    `);
+
+                    lightLayer.addLayer(circle);
+
+                    const label = L.marker([item.lat, item.lng], {
+                        icon: L.divIcon({
+                            className: 'city-label',
+                            html: `<div style="
+                                background: rgba(26, 26, 46, 0.85);
+                                color: #fff;
+                                padding: 3px 8px;
+                                border-radius: 4px;
+                                font-size: 12px;
+                                border: 1px solid ${color};
+                                white-space: nowrap;
+                            ">${item.region_name}</div>`,
+                            iconSize: [100, 20],
+                            iconAnchor: [50, 10]
+                        })
+                    });
+                    cityLabelLayer.addLayer(label);
+                }
+            });
+        }
+
+        function getIntensityColor(intensity) {
+            if (intensity >= 80) return '#e94560';
+            if (intensity >= 60) return '#d12e5c';
+            if (intensity >= 40) return '#f5733a';
+            if (intensity >= 20) return '#f9a825';
+            return '#fff176';
+        }
+
+        function getRadius(intensity) {
+            const baseRadius = 50000;
+            return baseRadius * (intensity / 100) * 1.5;
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/data/stats');
+                const result = await response.json();
+
+                if (result.summary) {
+                    document.getElementById('totalRegions').textContent = result.summary.total_regions || '-';
+                    document.getElementById('avgIntensity').textContent = result.summary.avg_intensity ?
+                        result.summary.avg_intensity.toFixed(1) : '-';
+                    document.getElementById('maxIntensity').textContent = result.summary.max_intensity ?
+                        result.summary.max_intensity.toFixed(1) : '-';
+                    document.getElementById('totalArea').textContent = result.summary.total_area ?
+                        (result.summary.total_area / 10000).toFixed(1) : '-';
+                }
+            } catch (error) {
+                console.error('加载统计数据失败:', error);
+            }
+        }
+
+        function setTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('tool' + tool.charAt(0).toUpperCase() + tool.slice(1)).classList.add('active');
+
+            if (tool === 'buffer') {
+                map.on('click', handleBufferClick);
+                showToast('点击地图选择缓冲区中心点', 'info');
+            } else {
+                map.off('click', handleBufferClick);
+            }
+        }
+
+        async function handleBufferClick(e) {
+            const { lat, lng } = e.latlng;
+            const radius = prompt('请输入缓冲区半径(公里):', '50');
+
+            if (radius) {
+                try {
+                    showLoading();
+                    const response = await fetch('/api/analysis/buffer', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ lat, lng, radius: parseFloat(radius) })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.result) {
+                        L.circle([lat, lng], {
+                            color: '#00d9a5',
+                            fillColor: '#00d9a5',
+                            fillOpacity: 0.2,
+                            radius: radius * 1000
+                        }).addTo(map).bindPopup(`
+                            <div style="color: #333;">
+                                <h4>缓冲区分析结果</h4>
+                                <p>区域数量: ${result.result.region_count}</p>
+                                <p>平均灯光强度: ${result.result.avg_intensity?.toFixed(1) || '-'}</p>
+                                <p>总面积: ${result.result.total_area?.toFixed(0) || '-'} km²</p>
+                                <p>总人口: ${result.result.total_population ? result.result.total_population.toLocaleString() : '-'}</p>
+                            </div>
+                        `).openPopup();
+                    }
+                } catch (error) {
+                    showToast('分析失败', 'error');
+                } finally {
+                    hideLoading();
+                }
+            }
+        }
+
+        function setBaseLayer(type) {
+            if (currentBaseLayer === type) return;
+
+            map.removeLayer(baseLayers[currentBaseLayer]);
+            baseLayers[type].addTo(map);
+            currentBaseLayer = type;
+            showToast(`已切换到${type === 'dark' ? '深色主题' : type === 'satellite' ? '卫星影像' : '街道地图'}`, 'success');
+        }
+
+        function toggleLightLayer() {
+            const toggle = document.getElementById('lightLayerToggle');
+            if (toggle.checked) {
+                lightLayer.addTo(map);
+            } else {
+                map.removeLayer(lightLayer);
+            }
+        }
+
+        function toggleCityLabels() {
+            const toggle = document.getElementById('cityLabelToggle');
+            if (toggle.checked) {
+                cityLabelLayer.addTo(map);
+            } else {
+                map.removeLayer(cityLabelLayer);
+            }
+        }
+
+        const yearSlider = document.getElementById('yearSlider');
+        const yearDisplay = document.getElementById('yearDisplay');
+
+        yearSlider.addEventListener('input', (e) => {
+            currentYear = parseInt(e.target.value);
+            yearDisplay.textContent = currentYear;
+        });
+
+        yearSlider.addEventListener('change', () => {
+            loadLightData();
+            loadStats();
+        });
+
+        async function openCompareModal() {
+            const modal = document.getElementById('compareModal');
+            modal.classList.add('show');
+
+            const chartDom = document.getElementById('compareChart');
+            const chart = echarts.init(chartDom);
+
+            try {
+                const response = await fetch('/api/data/compare?regions=SH,BJ,GD,JS,ZJ&years=2015,2020,2023');
+                const result = await response.json();
+
+                const regions = [...new Set(result.data.map(d => d.region_name))];
+                const years = [...new Set(result.data.map(d => d.year))];
+
+                const series = regions.map(region => {
+                    const regionData = result.data.filter(d => d.region_name === region);
+                    return {
+                        name: region,
+                        type: 'bar',
+                        data: years.map(y => {
+                            const item = regionData.find(d => d.year === y);
+                            return item ? item.light_intensity : 0;
+                        })
+                    };
+                });
+
+                chart.setOption({
+                    title: {
+                        text: '主要城市灯光强度对比',
+                        textStyle: { color: '#e94560', fontSize: 16 },
+                        left: 'center'
+                    },
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' }
+                    },
+                    legend: {
+                        data: regions,
+                        textStyle: { color: '#eaeaea' },
+                        top: 30
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        top: 80,
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: years,
+                        axisLine: { lineStyle: { color: '#444' } },
+                        axisLabel: { color: '#888' }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: '灯光强度',
+                        axisLine: { lineStyle: { color: '#444' } },
+                        axisLabel: { color: '#888' },
+                        splitLine: { lineStyle: { color: '#333' } }
+                    },
+                    series: series
+                });
+            } catch (error) {
+                showToast('加载对比数据失败', 'error');
+            }
+        }
+
+        async function openStatisticsModal() {
+            const modal = document.getElementById('statisticsModal');
+            modal.classList.add('show');
+
+            const select = document.getElementById('statsRegionSelect');
+            select.innerHTML = '<option value="">全部区域</option>';
+
+            lightData.forEach(item => {
+                const exists = Array.from(select.options).some(opt => opt.value === item.region_code);
+                if (!exists) {
+                    const option = document.createElement('option');
+                    option.value = item.region_code;
+                    option.textContent = item.region_name;
+                    select.appendChild(option);
+                }
+            });
+        }
+
+        async function getStatistics() {
+            const regionCode = document.getElementById('statsRegionSelect').value;
+            const year = document.getElementById('statsYearSelect').value;
+
+            try {
+                showLoading();
+                const response = await fetch('/api/analysis/statistics', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ regionCode: regionCode || null, year: parseInt(year) })
+                });
+
+                const result = await response.json();
+
+                if (result.summary) {
+                    const tbody = document.querySelector('#statsTable tbody');
+                    tbody.innerHTML = `
+                        <tr><td>区域数量</td><td>${result.summary.count}</td></tr>
+                        <tr><td>平均灯光强度</td><td>${result.summary.avg_intensity.toFixed(1)}</td></tr>
+                        <tr><td>最高灯光强度</td><td>${result.summary.max_intensity.toFixed(1)}</td></tr>
+                        <tr><td>最低灯光强度</td><td>${result.summary.min_intensity.toFixed(1)}</td></tr>
+                        <tr><td>总面积</td><td>${result.summary.total_area.toLocaleString()} km²</td></tr>
+                        <tr><td>总人口</td><td>${result.summary.total_population ? result.summary.total_population.toLocaleString() : '-'}</td></tr>
+                        <tr><td>总GDP</td><td>${result.summary.total_gdp ? result.summary.total_gdp.toLocaleString() + '亿' : '-'}</td></tr>
+                    `;
+                    document.getElementById('statsResult').style.display = 'block';
+                }
+            } catch (error) {
+                showToast('查询失败', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        function loadData() {
+            loadLightData();
+            loadStats();
+            showToast('数据已刷新', 'success');
+        }
+
+        function exportData() {
+            const csvContent = 'data:text/csv;charset=utf-8,';
+            const headers = ['区域代码', '区域名称', '年份', '灯光强度', '面积', '人口', 'GDP', '经度', '纬度'];
+            const rows = lightData.map(d => [d.region_code, d.region_name, d.year, d.light_intensity, d.area_km2, d.population, d.gdp, d.lng, d.lat]);
+
+            const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
+            const encodedUri = encodeURI(csvContent + csv);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', `night_light_data_${currentYear}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast('数据导出成功', 'success');
+        }
+
+        function openDetailPanel() {
+            window.location.href = '/visualization';
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+
+        function showLoading() {
+            document.getElementById('loadingSpinner').classList.add('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingSpinner').classList.remove('show');
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('show');
+            }
+        };
+
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        if (user.username) {
+            document.getElementById('userName').textContent = user.username;
+            document.getElementById('userAvatar').textContent = user.username.charAt(0).toUpperCase();
+        } else {
+            window.location.href = '/';
+        }
+
+        document.addEventListener('DOMContentLoaded', initMap);
+    </script>
+
+    <style>
+        .city-label {
+            background: transparent;
+            border: none;
+        }
+    </style>
+</body>
+</html>

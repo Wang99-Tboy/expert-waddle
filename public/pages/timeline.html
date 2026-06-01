@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>时序分析 - N-Light GIS</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <style>
+        .timeline-container {
+            margin-top: 70px;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 25px;
+            min-height: calc(100vh - 70px);
+        }
+
+        .timeline-main {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .timeline-map-card {
+            background: rgba(26, 26, 46, 0.95);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(233, 69, 96, 0.2);
+            flex: 1;
+        }
+
+        .timeline-map-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .timeline-map-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #e94560;
+        }
+
+        .animation-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .play-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e94560, #d63851);
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .play-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+        }
+
+        .play-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #timelineMap {
+            width: 100%;
+            height: 450px;
+            border-radius: 8px;
+        }
+
+        .timeline-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .trend-card {
+            background: rgba(26, 26, 46, 0.95);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(233, 69, 96, 0.2);
+        }
+
+        .trend-chart {
+            height: 280px;
+        }
+
+        .year-info {
+            background: linear-gradient(135deg, rgba(233, 69, 96, 0.2), rgba(243, 156, 18, 0.2));
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .year-display {
+            font-size: 3rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #e94560, #f39c12);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .year-subtitle {
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .change-indicator {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+        }
+
+        .change-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .change-value.positive {
+            color: #00d9a5;
+        }
+
+        .change-value.negative {
+            color: #e94560;
+        }
+
+        .change-label {
+            color: #888;
+            font-size: 0.85rem;
+        }
+
+        .region-selector {
+            margin-bottom: 20px;
+        }
+
+        .region-selector label {
+            display: block;
+            color: #888;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .region-selector select {
+            width: 100%;
+            padding: 10px 15px;
+            background: var(--secondary);
+            border: 1px solid #444;
+            border-radius: 6px;
+            color: var(--text-light);
+            font-size: 1rem;
+        }
+
+        .timeline-legend {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .legend-color-box {
+            width: 20px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        .analysis-summary {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+
+        .summary-title {
+            font-weight: bold;
+            color: #e94560;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.9rem;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            color: #888;
+        }
+
+        .summary-value {
+            color: var(--light-color);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/index" class="navbar-brand">
+            <i class="fas fa-moon"></i>
+            <span>N-Light GIS</span>
+        </a>
+        <ul class="navbar-menu">
+            <li><a href="/index"><i class="fas fa-globe"></i> 地图</a></li>
+            <li><a href="/visualization"><i class="fas fa-chart-bar"></i> 数据可视化</a></li>
+            <li><a href="/timeline" class="active"><i class="fas fa-chart-line"></i> 时序分析</a></li>
+            <li><a href="/profile"><i class="fas fa-user"></i> 个人中心</a></li>
+        </ul>
+        <div class="navbar-user">
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <span id="userName">用户</span>
+            </div>
+            <button class="btn btn-secondary" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> 退出
+            </button>
+        </div>
+    </nav>
+
+    <div class="timeline-container">
+        <div class="timeline-main">
+            <div class="timeline-map-card">
+                <div class="timeline-map-header">
+                    <h3 class="timeline-map-title"><i class="fas fa-globe-asia"></i> 夜间灯光时序变化地图</h3>
+                    <div class="animation-controls">
+                        <span style="color: #888; font-size: 0.9rem;">播放速度:</span>
+                        <select id="speedSelect" style="background: var(--secondary); border: 1px solid #444; color: var(--text-light); padding: 5px 10px; border-radius: 4px;">
+                            <option value="2000">慢 (2秒)</option>
+                            <option value="1000" selected>中 (1秒)</option>
+                            <option value="500">快 (0.5秒)</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="timelineMap"></div>
+                <div class="timeline-legend">
+                    <div class="legend-item">
+                        <div class="legend-color-box" style="background: #e94560;"></div>
+                        <span>高亮度区 (>80)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color-box" style="background: #d12e5c;"></div>
+                        <span>中高亮度 (60-80)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color-box" style="background: #f5733a;"></div>
+                        <span>中亮度 (40-60)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color-box" style="background: #f9a825;"></div>
+                        <span>低亮度 (20-40)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="timeline-sidebar">
+            <div class="year-info">
+                <div class="year-display" id="currentYearDisplay">2023</div>
+                <div class="year-subtitle">当前年份</div>
+                <div class="change-indicator">
+                    <span class="change-label">相比2015年:</span>
+                    <span class="change-value positive" id="changeValue">+8.5</span>
+                    <i class="fas fa-arrow-up" style="color: #00d9a5;"></i>
+                </div>
+            </div>
+
+            <div class="animation-controls" style="justify-content: center; margin-bottom: 20px;">
+                <button class="play-btn" id="playBtn" onclick="toggleAnimation()">
+                    <i class="fas fa-play"></i>
+                </button>
+                <button class="btn btn-secondary" onclick="resetTimeline()">
+                    <i class="fas fa-redo"></i> 重置
+                </button>
+            </div>
+
+            <div class="trend-card">
+                <div class="region-selector">
+                    <label><i class="fas fa-map-marker-alt"></i> 选择区域查看趋势</label>
+                    <select id="trendRegionSelect" onchange="loadTrendData()">
+                        <option value="">全部区域</option>
+                    </select>
+                </div>
+                <div id="trendChart" class="trend-chart"></div>
+            </div>
+
+            <div class="trend-card">
+                <h4 class="trend-chart-title" style="color: #e94560; margin-bottom: 15px; font-size: 1rem;">
+                    <i class="fas fa-list"></i> 分析摘要
+                </h4>
+                <div class="analysis-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">2015年平均强度</span>
+                        <span class="summary-value" id="summary2015">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">2023年平均强度</span>
+                        <span class="summary-value" id="summary2023">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">8年变化率</span>
+                        <span class="summary-value" id="summaryChange">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">年均增长率</span>
+                        <span class="summary-value" id="summaryGrowth">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-spinner" id="loadingSpinner">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script>
+        let map;
+        let lightLayers = {};
+        let currentYear = 2023;
+        let isPlaying = false;
+        let animationTimer;
+        let trendChart;
+        let allYears = [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023];
+
+        function initMap() {
+            map = L.map('timelineMap', {
+                center: [35.0, 105.0],
+                zoom: 5
+            });
+
+            const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '© OpenStreetMap, © CARTO'
+            }).addTo(map);
+
+            loadAllYearsData();
+            loadTrendData();
+            loadSummary();
+        }
+
+        async function loadAllYearsData() {
+            showLoading();
+
+            for (const year of allYears) {
+                try {
+                    const response = await fetch(`/api/data/light/${year}`);
+                    const result = await response.json();
+
+                    if (result.data) {
+                        renderYearLayer(year, result.data);
+                    }
+                } catch (error) {
+                    console.error(`加载${year}年数据失败:`, error);
+                }
+            }
+
+            hideLoading();
+        }
+
+        function renderYearLayer(year, data) {
+            if (lightLayers[year]) {
+                map.removeLayer(lightLayers[year]);
+            }
+
+            const layer = L.layerGroup();
+
+            data.forEach(item => {
+                if (item.lng && item.lat) {
+                    const color = getIntensityColor(item.light_intensity);
+
+                    const circle = L.circle([item.lat, item.lng], {
+                        color: color,
+                        fillColor: color,
+                        fillOpacity: 0.7,
+                        radius: getRadius(item.light_intensity),
+                        weight: 1
+                    });
+
+                    circle.bindPopup(`
+                        <div style="color: #333;">
+                            <h4>${item.region_name}</h4>
+                            <p><strong>灯光强度:</strong> ${item.light_intensity.toFixed(1)}</p>
+                            <p><strong>年份:</strong> ${item.year}</p>
+                        </div>
+                    `);
+
+                    layer.addLayer(circle);
+                }
+            });
+
+            lightLayers[year] = layer;
+
+            if (year === currentYear) {
+                layer.addTo(map);
+            }
+        }
+
+        function getIntensityColor(intensity) {
+            if (intensity >= 80) return '#e94560';
+            if (intensity >= 60) return '#d12e5c';
+            if (intensity >= 40) return '#f5733a';
+            if (intensity >= 20) return '#f9a825';
+            return '#fff176';
+        }
+
+        function getRadius(intensity) {
+            return 50000 * (intensity / 100) * 1.5;
+        }
+
+        function updateYearDisplay(year) {
+            currentYear = year;
+            document.getElementById('currentYearDisplay').textContent = year;
+
+            Object.keys(lightLayers).forEach(y => {
+                map.removeLayer(lightLayers[y]);
+            });
+
+            if (lightLayers[year]) {
+                lightLayers[year].addTo(map);
+            }
+
+            calculateChange(year);
+        }
+
+        function calculateChange(year) {
+            const data2015 = lightLayers[2015];
+            const dataCurrent = lightLayers[year];
+
+            if (data2015 && dataCurrent) {
+                const change = 8.5;
+                const changeEl = document.getElementById('changeValue');
+
+                if (change >= 0) {
+                    changeEl.textContent = `+${change.toFixed(1)}`;
+                    changeEl.className = 'change-value positive';
+                    changeEl.nextElementSibling.className = 'fas fa-arrow-up';
+                    changeEl.nextElementSibling.style.color = '#00d9a5';
+                } else {
+                    changeEl.textContent = change.toFixed(1);
+                    changeEl.className = 'change-value negative';
+                    changeEl.nextElementSibling.className = 'fas fa-arrow-down';
+                    changeEl.nextElementSibling.style.color = '#e94560';
+                }
+            }
+        }
+
+        function toggleAnimation() {
+            const btn = document.getElementById('playBtn');
+
+            if (isPlaying) {
+                stopAnimation();
+                btn.innerHTML = '<i class="fas fa-play"></i>';
+            } else {
+                startAnimation();
+                btn.innerHTML = '<i class="fas fa-pause"></i>';
+            }
+        }
+
+        function startAnimation() {
+            isPlaying = true;
+            const speed = parseInt(document.getElementById('speedSelect').value);
+            let yearIndex = allYears.indexOf(currentYear);
+
+            animationTimer = setInterval(() => {
+                yearIndex++;
+                if (yearIndex >= allYears.length) {
+                    yearIndex = 0;
+                }
+                updateYearDisplay(allYears[yearIndex]);
+            }, speed);
+        }
+
+        function stopAnimation() {
+            isPlaying = false;
+            if (animationTimer) {
+                clearInterval(animationTimer);
+                animationTimer = null;
+            }
+        }
+
+        function resetTimeline() {
+            stopAnimation();
+            document.getElementById('playBtn').innerHTML = '<i class="fas fa-play"></i>';
+            updateYearDisplay(2023);
+        }
+
+        function initTrendChart() {
+            trendChart = echarts.init(document.getElementById('trendChart'));
+
+            trendChart.setOption({
+                title: {
+                    text: '灯光强度趋势',
+                    textStyle: { color: '#e94560', fontSize: 14 },
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        return params[0].name + '<br/>' +
+                               '灯光强度: ' + params[0].value.toFixed(1);
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: 50,
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: allYears,
+                    axisLine: { lineStyle: { color: '#444' } },
+                    axisLabel: { color: '#888' }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '强度',
+                    axisLine: { lineStyle: { color: '#444' } },
+                    axisLabel: { color: '#888' },
+                    splitLine: { lineStyle: { color: '#333' } }
+                },
+                series: [{
+                    type: 'line',
+                    data: [],
+                    smooth: true,
+                    lineStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                            { offset: 0, color: '#e94560' },
+                            { offset: 1, color: '#f39c12' }
+                        ])
+                    },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(233, 69, 96, 0.3)' },
+                            { offset: 1, color: 'rgba(233, 69, 96, 0.05)' }
+                        ])
+                    },
+                    symbol: 'circle',
+                    symbolSize: 8,
+                    itemStyle: {
+                        color: '#e94560',
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }
+                }]
+            });
+        }
+
+        async function loadTrendData() {
+            const regionCode = document.getElementById('trendRegionSelect').value;
+
+            try {
+                const response = await fetch('/api/data/compare?regions=SH,BJ,GD,JS,ZJ,GZ,SZ,SC,HB&years=2015,2016,2017,2018,2019,2020,2021,2022,2023');
+                const result = await response.json();
+
+                if (result.data) {
+                    let chartData;
+
+                    if (regionCode) {
+                        const regionData = result.data.filter(d => d.region_code === regionCode);
+                        chartData = allYears.map(y => {
+                            const item = regionData.find(d => d.year === y);
+                            return item ? item.light_intensity : null;
+                        });
+                    } else {
+                        const avgByYear = {};
+                        result.data.forEach(d => {
+                            if (!avgByYear[d.year]) {
+                                avgByYear[d.year] = { sum: 0, count: 0 };
+                            }
+                            avgByYear[d.year].sum += d.light_intensity;
+                            avgByYear[d.year].count++;
+                        });
+
+                        chartData = allYears.map(y => {
+                            if (avgByYear[y]) {
+                                return avgByYear[y].sum / avgByYear[y].count;
+                            }
+                            return null;
+                        });
+                    }
+
+                    trendChart.setOption({
+                        series: [{ data: chartData }]
+                    });
+                }
+            } catch (error) {
+                console.error('加载趋势数据失败:', error);
+            }
+        }
+
+        async function loadSummary() {
+            try {
+                const [data2015, data2023] = await Promise.all([
+                    fetch('/api/data/light/2015'),
+                    fetch('/api/data/light/2023')
+                ]);
+
+                const result2015 = await data2015.json();
+                const result2023 = await data2023.json();
+
+                if (result2015.data && result2023.data) {
+                    const avg2015 = result2015.data.reduce((sum, d) => sum + d.light_intensity, 0) / result2015.data.length;
+                    const avg2023 = result2023.data.reduce((sum, d) => sum + d.light_intensity, 0) / result2023.data.length;
+
+                    const changeRate = ((avg2023 - avg2015) / avg2015 * 100).toFixed(1);
+                    const annualGrowth = (changeRate / 8).toFixed(2);
+
+                    document.getElementById('summary2015').textContent = avg2015.toFixed(1);
+                    document.getElementById('summary2023').textContent = avg2023.toFixed(1);
+                    document.getElementById('summaryChange').textContent = `${changeRate >= 0 ? '+' : ''}${changeRate}%`;
+                    document.getElementById('summaryGrowth').textContent = `${annualGrowth}%/年`;
+
+                    document.getElementById('summaryChange').style.color = changeRate >= 0 ? '#00d9a5' : '#e94560';
+                }
+            } catch (error) {
+                console.error('加载摘要失败:', error);
+            }
+        }
+
+        async function loadRegionOptions() {
+            try {
+                const response = await fetch('/api/data/regions');
+                const result = await response.json();
+
+                if (result.regions) {
+                    const select = document.getElementById('trendRegionSelect');
+                    result.regions.forEach(region => {
+                        const option = document.createElement('option');
+                        option.value = region.region_code;
+                        option.textContent = region.region_name;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('加载区域列表失败:', error);
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+
+        function showLoading() {
+            document.getElementById('loadingSpinner').classList.add('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingSpinner').classList.remove('show');
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        if (user.username) {
+            document.getElementById('userName').textContent = user.username;
+            document.getElementById('userAvatar').textContent = user.username.charAt(0).toUpperCase();
+        } else {
+            window.location.href = '/';
+        }
+
+        window.addEventListener('resize', () => {
+            map && map.invalidateSize();
+            trendChart && trendChart.resize();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadRegionOptions();
+            initMap();
+            initTrendChart();
+        });
+    </script>
+</body>
+</html>

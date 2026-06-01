@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - N-Light GIS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <style>
+        .profile-container {
+            margin-top: 70px;
+            padding: 30px;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .profile-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border-radius: 16px;
+            padding: 40px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .profile-avatar-large {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--light-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+        }
+
+        .profile-info h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--text-light);
+        }
+
+        .profile-info p {
+            color: #888;
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .profile-badge {
+            display: inline-block;
+            background: var(--accent);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 10px;
+        }
+
+        .profile-stats {
+            display: flex;
+            gap: 30px;
+            margin-left: auto;
+        }
+
+        .profile-stat-item {
+            text-align: center;
+        }
+
+        .profile-stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--light-color);
+        }
+
+        .profile-stat-label {
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        .profile-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .profile-card {
+            background: rgba(26, 26, 46, 0.95);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(233, 69, 96, 0.2);
+        }
+
+        .profile-card-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(233, 69, 96, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #888;
+            font-size: 0.95rem;
+        }
+
+        .info-value {
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .edit-btn {
+            background: rgba(233, 69, 96, 0.2);
+            border: none;
+            color: var(--accent);
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .edit-btn:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: background 0.3s;
+        }
+
+        .history-item:hover {
+            background: rgba(233, 69, 96, 0.1);
+        }
+
+        .history-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--light-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin-right: 15px;
+        }
+
+        .history-content {
+            flex: 1;
+        }
+
+        .history-title {
+            font-weight: 500;
+            margin-bottom: 5px;
+            color: var(--text-light);
+        }
+
+        .history-meta {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .history-date {
+            color: #666;
+            font-size: 0.85rem;
+            text-align: right;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #444;
+        }
+
+        .activity-chart {
+            height: 300px;
+        }
+
+        .settings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .settings-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+
+        .settings-item-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .settings-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: var(--secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #444;
+            transition: 0.3s;
+            border-radius: 26px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: var(--accent);
+        }
+
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/index" class="navbar-brand">
+            <i class="fas fa-moon"></i>
+            <span>N-Light GIS</span>
+        </a>
+        <ul class="navbar-menu">
+            <li><a href="/index"><i class="fas fa-globe"></i> 地图</a></li>
+            <li><a href="/visualization"><i class="fas fa-chart-bar"></i> 数据可视化</a></li>
+            <li><a href="/timeline"><i class="fas fa-chart-line"></i> 时序分析</a></li>
+            <li><a href="/profile" class="active"><i class="fas fa-user"></i> 个人中心</a></li>
+        </ul>
+        <div class="navbar-user">
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatarNav">U</div>
+                <span id="userNameNav">用户</span>
+            </div>
+            <button class="btn btn-secondary" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> 退出
+            </button>
+        </div>
+    </nav>
+
+    <div class="profile-container">
+        <div class="profile-header">
+            <div class="profile-avatar-large" id="profileAvatar">U</div>
+            <div class="profile-info">
+                <h1 id="profileUsername">用户</h1>
+                <p><i class="fas fa-envelope"></i> <span id="profileEmail">-</span></p>
+                <p><i class="fas fa-calendar"></i> 注册于 <span id="profileCreated">-</span></p>
+                <span class="profile-badge"><i class="fas fa-star"></i> GIS分析师</span>
+            </div>
+            <div class="profile-stats">
+                <div class="profile-stat-item">
+                    <div class="profile-stat-value" id="statAnalyses">0</div>
+                    <div class="profile-stat-label">分析次数</div>
+                </div>
+                <div class="profile-stat-item">
+                    <div class="profile-stat-value" id="statExports">0</div>
+                    <div class="profile-stat-label">导出次数</div>
+                </div>
+                <div class="profile-stat-item">
+                    <div class="profile-stat-value" id="statDays">0</div>
+                    <div class="profile-stat-label">使用天数</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-content">
+            <div class="profile-card">
+                <h3 class="profile-card-title">
+                    <i class="fas fa-history"></i> 分析历史记录
+                </h3>
+                <div class="history-list" id="historyList">
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>暂无分析记录</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-card">
+                <h3 class="profile-card-title">
+                    <i class="fas fa-cog"></i> 设置
+                </h3>
+                <div class="settings-list">
+                    <div class="settings-item">
+                        <div class="settings-item-left">
+                            <div class="settings-icon">
+                                <i class="fas fa-bell"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight: 500;">消息通知</div>
+                                <div style="font-size: 0.85rem; color: #888;">接收分析完成通知</div>
+                            </div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="settings-item">
+                        <div class="settings-item-left">
+                            <div class="settings-icon">
+                                <i class="fas fa-moon"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight: 500;">深色模式</div>
+                                <div style="font-size: 0.85rem; color: #888;">启用深色主题界面</div>
+                            </div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="settings-item">
+                        <div class="settings-item-left">
+                            <div class="settings-icon">
+                                <i class="fas fa-language"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight: 500;">语言</div>
+                                <div style="font-size: 0.85rem; color: #888;">简体中文</div>
+                            </div>
+                        </div>
+                        <button class="edit-btn" onclick="showToast('语言设置功能开发中', 'info')">
+                            修改
+                        </button>
+                    </div>
+
+                    <div class="settings-item">
+                        <div class="settings-item-left">
+                            <div class="settings-icon">
+                                <i class="fas fa-database"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight: 500;">数据存储</div>
+                                <div style="font-size: 0.85rem; color: #888;">本地缓存管理</div>
+                            </div>
+                        </div>
+                        <button class="edit-btn" onclick="clearCache()">
+                            清除
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-card" style="grid-column: span 2;">
+                <h3 class="profile-card-title">
+                    <i class="fas fa-chart-area"></i> 活动统计
+                </h3>
+                <div id="activityChart" class="activity-chart"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-spinner" id="loadingSpinner">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script>
+        let activityChart;
+
+        async function loadProfile() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/';
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const response = await fetch('/api/auth/profile', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    const user = result.user;
+
+                    document.getElementById('profileUsername').textContent = user.username;
+                    document.getElementById('profileEmail').textContent = user.email;
+                    document.getElementById('profileAvatar').textContent = user.username.charAt(0).toUpperCase();
+                    document.getElementById('userNameNav').textContent = user.username;
+                    document.getElementById('userAvatarNav').textContent = user.username.charAt(0).toUpperCase();
+
+                    const createdDate = new Date(user.created_at);
+                    document.getElementById('profileCreated').textContent = `${createdDate.getFullYear()}年${createdDate.getMonth() + 1}月`;
+
+                    const daysSince = Math.floor((Date.now() - createdDate.getTime()) / (1000 * 60 * 60 * 24));
+                    document.getElementById('statDays').textContent = daysSince || 1;
+
+                    loadHistory();
+                    initActivityChart();
+                } else {
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('加载用户信息失败:', error);
+                showToast('加载用户信息失败', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function loadHistory() {
+            const token = localStorage.getItem('token');
+
+            try {
+                const response = await fetch('/api/analysis/history', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    const history = result.history || [];
+
+                    document.getElementById('statAnalyses').textContent = history.length;
+
+                    const historyList = document.getElementById('historyList');
+
+                    if (history.length === 0) {
+                        historyList.innerHTML = `
+                            <div class="empty-state">
+                                <i class="fas fa-inbox"></i>
+                                <p>暂无分析记录</p>
+                            </div>
+                        `;
+                    } else {
+                        historyList.innerHTML = history.slice(0, 10).map(item => {
+                            const date = new Date(item.created_at);
+                            const icon = getAnalysisIcon(item.analysis_type);
+
+                            return `
+                                <div class="history-item">
+                                    <div class="history-icon">
+                                        <i class="fas fa-${icon}"></i>
+                                    </div>
+                                    <div class="history-content">
+                                        <div class="history-title">${item.analysis_name || item.analysis_type}</div>
+                                        <div class="history-meta">${item.analysis_type}</div>
+                                    </div>
+                                    <div class="history-date">
+                                        ${date.toLocaleDateString()}
+                                        <br>
+                                        <span style="color: #666; font-size: 0.8rem;">${date.toLocaleTimeString()}</span>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                }
+            } catch (error) {
+                console.error('加载历史记录失败:', error);
+            }
+        }
+
+        function getAnalysisIcon(type) {
+            const icons = {
+                'buffer': 'circle',
+                'query': 'search',
+                'statistics': 'calculator',
+                'compare': 'balance-scale',
+                'export': 'file-export'
+            };
+            return icons[type] || 'chart-bar';
+        }
+
+        function initActivityChart() {
+            activityChart = echarts.init(document.getElementById('activityChart'));
+
+            const months = ['1月', '2月', '3月', '4月', '5月', '6月'];
+            const data = [12, 25, 18, 35, 28, 42].map(v => v + Math.floor(Math.random() * 10));
+
+            activityChart.setOption({
+                title: {
+                    text: '月度活动趋势',
+                    textStyle: { color: '#e94560', fontSize: 14 },
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: 50,
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: months,
+                    axisLine: { lineStyle: { color: '#444' } },
+                    axisLabel: { color: '#888' }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '操作次数',
+                    axisLine: { lineStyle: { color: '#444' } },
+                    axisLabel: { color: '#888' },
+                    splitLine: { lineStyle: { color: '#333' } }
+                },
+                series: [{
+                    type: 'line',
+                    data: data,
+                    smooth: true,
+                    lineStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                            { offset: 0, color: '#e94560' },
+                            { offset: 1, color: '#f39c12' }
+                        ])
+                    },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(233, 69, 96, 0.3)' },
+                            { offset: 1, color: 'rgba(233, 69, 96, 0.05)' }
+                        ])
+                    },
+                    symbol: 'circle',
+                    symbolSize: 8,
+                    itemStyle: {
+                        color: '#e94560',
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }
+                }]
+            });
+        }
+
+        function clearCache() {
+            localStorage.removeItem('cachedData');
+            showToast('缓存已清除', 'success');
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+
+        function showLoading() {
+            document.getElementById('loadingSpinner').classList.add('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingSpinner').classList.remove('show');
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        window.addEventListener('resize', () => {
+            activityChart && activityChart.resize();
+        });
+
+        document.addEventListener('DOMContentLoaded', loadProfile);
+    </script>
+</body>
+</html>
